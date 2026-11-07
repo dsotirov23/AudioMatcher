@@ -116,7 +116,7 @@ namespace AudioMatcher.Transform
             List<Peak> frequency_peaks = new List<Peak>();
 
             // A noise threshold that filters out quiet/ambient sounds, can be adjusted
-            double noise_threshold = 10.0;
+            double noise_threshold = 1.0;
 
             // Split the freq. bins into logarithmic sub-ranges to capture all necessary points in a frame
             // and not just a loud bass note or peak that overpowers the rest of the audio there.

@@ -46,6 +46,15 @@ namespace AudioMatcher.Media
 
                 // Closes recording stream and finishes filling the buffer
                 waveIn.StopRecording();
+
+                // Helper method to see if mic is actually recording audio
+                float max_volume = 0;
+                foreach(float sample in recorded_samples)
+                {
+                    if (Math.Abs(sample) > max_volume) max_volume = Math.Abs(sample);
+                }
+                Console.WriteLine($"[MIC] Max volume heard (0.0 to 1.0): {max_volume}");
+
                 Console.WriteLine($"[MIC] Recording stopped. Captured {recorded_samples.Count} samples.");
             }
             // Convert the list to a static array to use in the analyzer.
