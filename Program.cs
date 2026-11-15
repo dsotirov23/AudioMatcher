@@ -39,7 +39,8 @@ namespace AudioMatcher
                 Console.WriteLine("Select option:");
                 Console.WriteLine("1. Ingest file to database");
                 Console.WriteLine("2. Live Matching (Uses system microphone)");
-                Console.WriteLine("3. Exit\n");
+                Console.WriteLine("3. Exit");
+                Console.WriteLine("4. Test Match (Insert Snippet)\n");
 
                 string choice = Console.ReadLine();
 
@@ -54,6 +55,9 @@ namespace AudioMatcher
                     case "3":
                         is_running = false;
                         Console.WriteLine("Shutting down...");
+                        break;
+                    case "4":
+                        RunSnippetTest();
                         break;
                     default:
                         Console.WriteLine("Invalid selection. Try again\n");
@@ -122,7 +126,7 @@ namespace AudioMatcher
 
             if (key_info.Key == ConsoleKey.Spacebar)
             {
-                int record_seconds = 4;
+                int record_seconds = 8;
                 int sample_rate = 44100; // default sample rate (in hertz)
 
                 // VVV Same process runs to create hashes from recorded audio VVV
@@ -149,6 +153,59 @@ namespace AudioMatcher
                 matcher.FindBestMatch(live_fingerprints, db);
                 Console.WriteLine();
             }
+        }
+        static void RunSnippetTest()
+        {
+            Console.WriteLine("Enter path to file to extract the snippet from it:\t");
+            string file_path = Console.ReadLine().Trim('"');
+
+            if (!File.Exists(file_path))
+            {
+                Console.WriteLine("Error! File not found.");
+                return;
+            }
+
+            AudioData audio = decoder.ReadAudioFile(file_path);
+            if (audio == null)
+            {
+                return;
+            }
+
+            // Simulate an 8 sec long recording that starts at sec 30 of the song
+            int start_second = 30;
+            int duration_seconds = 8;
+            
+            // Get the exact indices of the array
+            int start_index = audio.SampleRate * start_second;
+            int length = audio.SampleRate * duration_seconds;
+            
+            if (start_index + length > audio.Samples.Length)
+            {
+                Console.WriteLine("File is too short to extract this snippet.");
+                return;
+            }
+
+            // Cut the array
+            float[] snippet_audio = new float[length];
+            Array.Copy(audio.Samples, start_index, snippet_audio, 0, length);
+
+            // Run DSP pipeline
+            List<float[]> frames = analyzer.CreateFrames(snippet_audio);
+
+            List<double[]> spectrogram = new List<double[]>();
+            foreach (float[] frame in frames)
+            {
+                double[] fft_results = analyzer.ProcessFramesFFT(frame);
+                spectrogram.Add(fft_results);
+            }
+
+            List<Peak> peaks = analyzer.GetFrequencyPeaks(spectrogram);
+            List<Fingerprint> snippet_fingerprints = hasher.GenerateFingerprints(peaks);
+
+            Console.WriteLine($"Searching database for {snippet_fingerprints.Count} snippet fingerprints...");
+
+            matcher.FindBestMatch(snippet_fingerprints, db);
+            Console.WriteLine();
         }
     }
 }
