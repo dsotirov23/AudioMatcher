@@ -32,7 +32,7 @@ namespace AudioMatcher.Matching
                         // Time alignment - the idea is we substract the time frame of the audio we're receiving
                         // from the one we have in the database (the initial matching one). If they actually match
                         // this offset should be the exact same over and over, which creates sth called a 'cluster'.
-                        int offset = db_record.AbsoluteTimeFrame - query_fp.AnchorTimeFrame;
+                        int base_offset = db_record.AbsoluteTimeFrame - query_fp.AnchorTimeFrame;
                         string song = db_record.SongName;
 
                         // If this song or specific offset is seen for the first time - initialize the nested dict.
@@ -41,13 +41,18 @@ namespace AudioMatcher.Matching
                             scoring_table[song] = new Dictionary<int, int>();
                         }
 
-                        if (!scoring_table[song].ContainsKey(offset))
+                        // Start checking a frame before and after exact frame, so that the live audio recordings that
+                        // can create a timing drift don't split matches into different offsets.
+                        for (int delta = -1; delta <= 1 ; delta++)
                         {
-                            scoring_table[song][offset] = 0;
-                        }
-
-                        // Award a 'point' to the song+offset combo
-                        scoring_table[song][offset]++;
+                            int candidate_offset = base_offset + delta;
+                            if (!scoring_table[song].ContainsKey(candidate_offset))
+                            {
+                                scoring_table[song][candidate_offset] = 0;
+                            }
+                            // So award 2 'points' for a match in an exact frame and +-1 for a neighbouring match
+                            scoring_table[song][candidate_offset] += (delta == 0) ? 2 : 1;
+                        }       
                     }
                 }
             }

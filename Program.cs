@@ -172,7 +172,7 @@ namespace AudioMatcher
             }
 
             // Simulate an 8 sec long recording that starts at sec 30 of the song
-            int start_second = 30;
+            int start_second = 50;
             int duration_seconds = 8;
             
             // Get the exact indices of the array

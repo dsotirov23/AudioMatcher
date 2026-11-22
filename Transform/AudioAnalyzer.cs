@@ -13,13 +13,17 @@ namespace AudioMatcher.Transform
 
         // If need to change look here(!!!):
         private const int chunk_size = 4096;
+        
+        //Stepping by half a frame to try for better checks when doing a live recorded audio and there 
+        // could be timing mismatches and the windows in the frame itself overlap
+        private const int hop_size = 2048;
 
         public List<float[]> CreateFrames(float[] samples)
         {
             var frames = new List<float[]>(); // list to hold separate frames
 
             // Loop goes through big array, taking out chunks of 4096
-            for (int i = 0; i + chunk_size < samples.Length; i += chunk_size)
+            for (int i = 0; i + chunk_size < samples.Length; i += hop_size)
             {
                 float[] frame = new float[chunk_size]; // each frame is that size
 
@@ -88,8 +92,10 @@ namespace AudioMatcher.Transform
             Complex[] complex_frame = new Complex[total_samples];
             for (int i = 0; i < total_samples; i++)
             {
-                // Start with Real part, the Imaginary part starts at 0, because the sine wave is at an offset.
-                complex_frame[i] = new Complex(frame[i], 0);
+                // This window makes it so that each frame is faded to 0 so that edges (ends) that are sharp 
+                // don't cause frequencies interrupting the nearby bins
+                double window = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (total_samples - 1)));
+                complex_frame[i] = new Complex(frame[i] * window, 0); // sample multiplied by this window (because imnaginary part starts at 0)
             }
 
             // Run the data through the FFT function
