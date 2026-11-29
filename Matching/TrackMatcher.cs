@@ -10,8 +10,8 @@ namespace AudioMatcher.Matching
     {
         // Method implements algorithm that searches for matches and calculates the time offset.
         // For a match to happen we don't just need a high number of notes that are the same -
-        // they need to occur at the exact same distance from one another for it to be the exact same.
-        public string FindBestMatch(List<Fingerprint> query_fingerprints, FingerprintDatabase db)
+        // they need to occur at roughly the same distance from one another to score points.
+        public (string SongName, int Score) FindBestMatch(List<Fingerprint> query_fingerprints, FingerprintDatabase db)
         {
             // This structure represents a table that tracks the match score for the time-aligned tracks
             // It's Dictionary<song name, Dictionary<time offset, match count>>
@@ -90,7 +90,7 @@ namespace AudioMatcher.Matching
             Console.WriteLine($"Best Match: {best_song}");
             Console.WriteLine($"Confidence Score: {highest_score} perfectly aligned hashes");
 
-            return best_song;
+            return (best_song, highest_score); // return a tuple of song name and the confidence score that the UI displays,
         }
     }
 }

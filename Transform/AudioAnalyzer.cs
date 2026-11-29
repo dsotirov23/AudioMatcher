@@ -121,12 +121,10 @@ namespace AudioMatcher.Transform
             // List that will hold the target points - the loudest frequencies from each freame,
             List<Peak> frequency_peaks = new List<Peak>();
 
-            // A noise threshold that filters out quiet/ambient sounds, can be adjusted
-            double noise_threshold = 1.0;
-
-            // Split the freq. bins into logarithmic sub-ranges to capture all necessary points in a frame
+            // Split the freq. bins into ranges to capture all necessary points in a frame
             // and not just a loud bass note or peak that overpowers the rest of the audio there.
-            int[] freq_bands = { 0, 10, 20, 40, 80, 160, 512, 2048 };
+            // Starts at bin 10 to skip offset (bin 0) and some mic disruptions at low-end.
+            int[] freq_bands = { 10, 20, 40, 80, 160, 512, 2048 };
 
             // Loop through each frame (time slice) of the audio file
             for (int i = 0; i < spectrogram.Count; i++)
@@ -134,7 +132,19 @@ namespace AudioMatcher.Transform
                 // Get the array of 2048 freq. volume score for the exact (current) frame
                 double[] current_frame = spectrogram[i];
 
-                // Start looping through the defined freq. bands (0-10, 10-20, 20-40...)
+                // Calculate the average loudness of this frame to use as a dynamic noise threshold so
+                // that the avg loudness is known and threshold adapts to volume
+                double frame_sum = 0;
+                for (int b = 10; b < current_frame.Length; b++)
+                {
+                    frame_sum += current_frame[b];
+                }
+                double frame_average = frame_sum / (current_frame.Length - 10);
+
+                // Skip completely silent frames
+                if (frame_average < 0.00001) continue;
+
+                // Start looping through the defined freq. bands (10-20, 20-40...)
                 for (int j = 0; j < freq_bands.Length - 1; j++)
                 {
                     // Bounds for each current band
@@ -158,8 +168,8 @@ namespace AudioMatcher.Transform
                     }
 
                     // After going through the band, make a simple check ot see if loudest note is actually 
-                    // louder than the threshold
-                    if (max_amplitude > noise_threshold && best_bin != -1)
+                    // louder than the threshold (the frame's average loudness)
+                    if (max_amplitude > frame_average && best_bin != -1)
                     {
                         // Save the coordinates into the map for peaks.
                         frequency_peaks.Add(new Peak(i, best_bin, max_amplitude));
